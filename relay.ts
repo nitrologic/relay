@@ -55,7 +55,7 @@ const activeChar="❃";
 
 const terminalColumns=100;	// default value for wordWrap()
 const statsColumn=50;
-const clipLog=1800;
+const clipLog=3600;
 
 // startup config
 
@@ -1817,7 +1817,7 @@ function mutName(modelname:string):string{
 	const path=modelAccount[0];
 	const names=path.split("/");
 	let name:string=names.pop()||"";
-	name=name.replace("-healthcare","⚕️");
+	name=name.replace("-healthcare","☤");
 	name=name.replace("-R1-Distill-","-");
 	name=name.replace("Meta-Llama-","Llama");
 	name=name.replace("-experimental","#");

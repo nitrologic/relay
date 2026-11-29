@@ -1,3 +1,6 @@
+⚕️2695 [0x2695, 0x2696],	//charcode for ⚕️
+😷🧑‍⚕️🩺🧬 U+1F9EC dna
+
 //import { latexToUnicode } from "npm:@devhub-io/latex-to-unicode";
 //import { convertLaTeXToUnicode } from "npm:latex-to-unicode-converter";
 import unicodeit from "npm:unicodeit";
