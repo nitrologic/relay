@@ -11,6 +11,11 @@
 		"purpose":"1.6T total / 49B active params. Performance rivaling the world's top closed-source models.",
 		"press": "Agent capabilities and top-tier reasoning."
 	},
+	"glm-5.4@zai":{
+		"pricing": [1.40, 0.26, 4.40],
+		"released": "2026-12-3",
+		"purpose": "frontier Chinese model"
+	},
 	"glm-5.3-flashx@zai":{
 		"active": true,
 		"pricing": [0.37, 0.075, 1.25],

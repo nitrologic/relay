@@ -8,6 +8,14 @@
 		"api": "DeepSeek",
 		"locale": "zh-CN"
 	},
+	"minimax":{
+		"emoji": "M",
+		"env": "MINIMAX_API_KEY",
+		"url": "https://api.minimax.io/v1",
+		"platform": "https://platform.minimax.io/",
+		"api": "OpenAI",
+		"locale": "zh-CN"
+	},
 	"zai": {
 		"emoji": "Z",
 		"env": "ZAI_API_KEY",

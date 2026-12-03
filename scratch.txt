@@ -1,3 +1,369 @@
+usage {"prompt_tokens":57882,"completion_tokens":12527,"total_tokens":70409,"cache_tokens":0}
+{account:google,spent:0.3616,cached:0,balance:-2.0614}
+🟠nitrologic Relay 2.0.9 gemini-4-neon 𝔾 🪠 0.7° $0.362 208.8KB 90.17s
+Here are the unified diffs for `relay.ts`:
+
+
+--- a/relay.ts
++++ b/relay.ts
+@@ -596,6 +596,19 @@
+ 	}
+ }
+
++function geminiThinkingConfig(){
++	if(!roha.config.thinking){
++		return {includeThoughts:false,thinkingBudget:0};
++	}
++	const config:{includeThoughts:boolean,thinkingBudget?:number}={
++		includeThoughts:Boolean(roha.config.reasonoutloud)
++	};
++	if(grokThink>0){
++		config.thinkingBudget=Math.floor(grokThink);
++	}
++	return config;
++}
++
+ function prepareGeminiPrompt(payload){
+ 	const debugging=roha.config.debugging;
+ 	if(debugging) echo("[GEMINI]","payload",payload);
+@@ -659,7 +672,7 @@
+ 	//system_instruction
+
+ 	const temperature=grokTemperature;
+-	const thinkingConfig={includeThoughts:false}; // crypto sig only needs interactions API required for plain text?
++	const thinkingConfig=geminiThinkingConfig();
+
+ 	const request={
+ 		model:payload.model,
+@@ -706,6 +719,43 @@
+ 	}));
+ }
+
++function extractGeminiReply(response,debugging:boolean){
++	const parts=response.candidates?.[0]?.content?.parts||[];
++	const textParts=[];
++	const thoughtParts=[];
++	for(const part of parts){
++		if(typeof part.text==="string"){
++			if(part.thought){
++				thoughtParts.push(part.text);
++			}else{
++				textParts.push(part.text);
++			}
++		}
++	}
++	let text=textParts.join("");
++	const reasoning=thoughtParts.join("\n");
++	if(!text && !parts.length){
++		try {
++			text=response.text();
++		} catch (error) {
++			if(debugging) echo("[GEMINI]","No text in response (likely function call only)");
++		}
++	}
++	return {text,reasoning};
++}
++
++function normalizeGeminiUsage(usage){
++	const promptTokens=usage.promptTokenCount||0;
++	const candidateTokens=usage.candidatesTokenCount||0;
++	const thoughtTokens=usage.thoughtsTokenCount||0;
++	const cacheTokens=usage.cachedContentTokenCount||0;
++	const completionTokens=candidateTokens+thoughtTokens;
++	const totalTokens=usage.totalTokenCount||(promptTokens+completionTokens);
++	return {
++		prompt_tokens:promptTokens,
++		completion_tokens:completionTokens,
++		thoughts_tokens:thoughtTokens,
++		total_tokens:totalTokens,
++		cache_tokens:cacheTokens
++	};
++}
++
+ async function connectGoogle(account,config){
+ //	await connectGoogleVoice();
+ 	try{
+@@ -743,16 +793,13 @@
+ 						const result=await model.generateContent(request);
+ 						const debugging=roha.config.debugging;
+ 						if(debugging) echo("[GEMINI]","result",result);
+-						// gemini was here
+-						let text="";
+-						try {
+-							text=await result.response.text();
+-						} catch (error) {
+-							if(debugging) echo("[GEMINI]","No text in response (likely function call only)");
+-						}
+-//						const text=await result.response.text();
++						const {text,reasoning}=extractGeminiReply(result.response,debugging);
+ 						const usage=result.response.usageMetadata||{};
+-						const choices = [];
+-						choices.push({message:{content:text}});
++						const message:{content:string,reasoning_content?:string,tool_calls?:any}={content:text};
++						if(reasoning){
++							message.reasoning_content=reasoning;
++						}
++						const choices = [{message}];
+ 						const calls = result.response.functionCalls(); // Get Gemini's raw function calls
+ 						if(calls){
+ 							echo("[GEMINI]","toolCall",calls);
+@@ -764,18 +811,12 @@
+ //								choices.push({tool_calls:call});
+ //							}
+ 						}
+-						// TODO: add cached usage to reply
+ 						const temperature=grokTemperature;
+ 						return {
+ 							model:payload.model,
+ 							temperature,
+ 							choices,
+-							usage:{
+-								prompt_tokens:usage.promptTokenCount,
+-								completion_tokens:usage.candidatesTokenCount+usage.thoughtsTokenCount,
+-								total_tokens:usage.totalTokenCount,
+-								cache_tokens:usage.cachedContentTokenCount||0
+-							}
++							usage:normalizeGeminiUsage(usage)
+ 						};
+ 					},
+ 				},
+@@ -898,6 +939,20 @@
+ 	return tools;
+ }
+
++function normalizeAnthropicUsage(rawUsage){
++	const inputTokens = rawUsage.input_tokens || 0;
++	const cacheReadTokens = rawUsage.cache_read_input_tokens || 0;
++	const cacheWriteTokens = rawUsage.cache_creation_input_tokens || 0;
++	const outputTokens = rawUsage.output_tokens || 0;
++	const promptTokens = inputTokens + cacheReadTokens + cacheWriteTokens;
++	return {
++		prompt_tokens: promptTokens,
++		cache_tokens: cacheReadTokens,
++		cache_write_tokens: cacheWriteTokens,
++		completion_tokens: outputTokens,
++		total_tokens: promptTokens + outputTokens
++	};
++}
++
+ async function connectAnthropic(account,config){
+ 	try{
+ 		const baseURL=config.url;
+@@ -948,7 +1003,7 @@
+ 						const name=model+"@anthropic";
+ 						const info=name in modelSpecs?modelSpecs[name]:{};
+ 						const cold=info?.cold;
+-						if(!cold){
++						if(!cold && !roha.config.thinking){
+ 							request.temperature=grokTemperature;
+ 						}
+ //						request.top_p=grokGrounded;
+@@ -1011,12 +1066,7 @@
+
+ 						// Construct usage object
+ 						// echo("reply.usage",reply.usage);
+-						const usage = {
+-							prompt_tokens: reply.usage.input_tokens,
+-							cache_tokens: reply.usage.cache_read_input_tokens,
+-							completion_tokens: reply.usage.output_tokens,
+-							total_tokens: reply.usage.input_tokens + reply.usage.output_tokens
+-						};
++						const usage = normalizeAnthropicUsage(reply.usage || {});
+
+ 						// Log for debugging (optional)
+ 						// echo('[CLAUDE]","Response:', { model, choices, usage, finish_reason });
+@@ -1914,9 +1964,22 @@
+ 	setImmediate(send);
+ }
+
++function extractUsageTriplet(usage){
++	if(!usage) return [0,0,0];
++	const promptTokens=(usage.prompt_tokens ?? usage.input_tokens ?? 0)|0;
++	const cachedTokens=(
++		usage.cache_tokens ??
++		usage.prompt_tokens_details?.cached_tokens ??
++		usage.input_tokens_details?.cached_tokens ??
++		usage.prompt_cache_hit_tokens ??
++		0
++	)|0;
++	const completionTokens=(usage.completion_tokens ?? usage.output_tokens ?? 0)|0;
++	return [promptTokens,cachedTokens,completionTokens];
++}
++
+ async function bumpModel(spent3,elapsed,account,useTools){
+ 	grokUsage += spent3[0]+spent3[2];
+-	const spent=spent3[0]-spent3[1]; // deduct cached input from input count
++	const uncached=Math.max(0,spent3[0]-spent3[1]); // deduct cached input from input count
+ 	let verbose=roha.config.verbose;
+ 	let spend=0;
+ 	if(grokModel in roha.mut){
+@@ -1930,13 +1993,13 @@
+ 			const cachedRate=(rate.length>2)?rate[1]:0;
+ 			if(rate.length>2){
+ 				spend=
+-					spent*tokenRate/1e6+
++					uncached*tokenRate/1e6+
+ 					spent3[2]*outputRate/1e6+
+ 					spent3[1]*cachedRate/1e6;
+
+ 			}else{
+ 				spend=
+-					spent*tokenRate/1e6+
++					spent3[0]*tokenRate/1e6+
+ 					spent3[2]*outputRate/1e6;
+ 			}
+ 			mutspec.cost+=spend;
+@@ -1945,9 +2008,8 @@
+ 				const credit=lode.credit||0;
+ 				lode.credit=credit-spend;
+ 				if (verbose) {
+-					const cached=spent3[1].toFixed(4);
+-					const summary="{account:"+account+",spent:"+spend.toFixed(4)+",cached:"+cached+",balance:"+(lode.credit).toFixed(4)+"}";
+-					echo(summary);
++					const summary="{account:"+account+",spent:"+spend.toFixed(4)+",cached:"+spent3[1]+",balance:"+(lode.credit).toFixed(4)+"}";
++					echoInfo(summary);
+ 				}
+ 			}else{
+ 				echo("no lode for account",account);
+@@ -2016,17 +2078,16 @@
+ 			payload.top_p=grokGrounded;
+ 		}
+
+-		payload.prompt_cache_key="cache-key-1";
++		if(account==="openai"){
++			payload.prompt_cache_key="cache-key-1";
++		}
+
+ 		if(info && info.max_tokens){
+ 			payload.max_tokens=info.max_tokens;
+ 		}
+-		if(info && info.pricing.length>3 && grokThink>0){
+-			payload.config={thinkingConfig:{thinkingBudget:grokThink}};
+-		}
+
+-		if (roha.config.thinking) {
+-			payload.reasoning_effort="high"; // chatgpt responses api needed
++		if (roha.config.thinking && config?.api==="OpenAI") {
++			payload.reasoning_effort="high";
+ 		}
+
+ 		if(debugging){
+@@ -2056,9 +2117,20 @@
+
+ 			// todo support payload.tools
+
+-			const response:ChatCompletionResponse = await endpoint.responses.create({
+-				model: payload.model,instructions,input: payload.messages
+-			});
++			const responseRequest:Record<string,unknown>={
++				model: payload.model,
++				instructions,
++				input: payload.messages
++			};
++			if(payload.prompt_cache_key){
++				responseRequest.prompt_cache_key=payload.prompt_cache_key;
++			}
++			if(roha.config.thinking){
++				responseRequest.reasoning=roha.config.reasonoutloud
++					?{effort:"high",summary:"auto"}
++					:{effort:"high"};
++			}
++
++			const response:ChatCompletionResponse = await endpoint.responses.create(responseRequest);
+
+ 			elapsed=(performance.now()-now)/1000;
+
+@@ -2098,11 +2170,9 @@
+ 				}
+ 			}
+ 			const usage=response.usage;
+-//			const cached=usage.input_tokens_details?.cached_tokens;
+-			const cached = usage.prompt_tokens_details?.cached_tokens ?? usage.input_tokens_details?.cached_tokens;
+-
+-			const spent3=[usage.input_tokens|0,cached|0,usage.output_tokens|0];
+-			spend=await bumpModel(spent3,elapsed,account,useTools)
++			if (verbose) echoInfo("usage",usage);
++			const spent3=extractUsageTriplet(usage);
++			spend=await bumpModel(spent3,elapsed,account,useTools);
+
+ 			let cost="("+usage.input_tokens+"+"+usage.output_tokens+"["+grokUsage+"])";
+ 			if(spend) {
+@@ -2156,57 +2226,11 @@
+ 		// const size=measure(rohaHistory);
+ 		// const system=completion.system_fingerprint;
+
+-		const usage=completion.usage;
+-		const spent=usage?[usage.prompt_tokens | 0,usage.completion_tokens | 0]:[0,0];
+-		grokUsage += spent[0]+spent[1];
+-
+-		// echo("[RELAY]","debugging spend 0",grokModel,usage);
+-		// todo: roha.mut[] -> roha.mutspec[]
+-		// move to bumpModel
+-		if(grokModel in roha.mut){
+-			const mutspec=roha.mut[grokModel];
+-			mutspec.relays=(mutspec.relays || 0) + 1;
+-			mutspec.elapsed=(mutspec.elapsed || 0) + elapsed;
+-			// echo("debugging spend 1",grokModel);
+-			if(grokModel in modelSpecs){
+-				const rate=modelSpecs[grokModel].pricing||[0,0];
+-				const tokenRate=rate[0];
+-				const outputRate=rate[rate.length>2?2:1];
+-				if (verbose) echoInfo("usage",usage);
+-				const cached=usage.cache_tokens||usage.prompt_tokens_details?.cached_tokens||0;
+-				if(rate.length>2){
+-					const cacheRate=rate[1];
+-					spend=spent[0]*tokenRate/1e6+spent[1]*outputRate/1e6+cached*cacheRate/1e6;
+-
+-				}else{
+-					spend=spent[0]*tokenRate/1e6+spent[1]*outputRate/1e6;
+-				}
+-				mutspec.cost+=spend;
+-				const lode=roha.lode[account];
+-				if(lode) {
+-					const credit=lode.credit||0;
+-					lode.credit=credit-spend;
+-					if (verbose) {
+-						const summary="{account:"+account+",spent:"+spend.toFixed(4)+",cached:"+cached+",balance:"+(lode.credit).toFixed(4)+"}";
+-						echoInfo(summary);
+-					}
+-				}else{
+-					echo("no lode for account",account);
+-				}
+-				await writeForge();
+-			}else{
+-				if(verbose){
+-					echoWarning("modelSpecs not found for",grokModel);
+-				}
+-			}
+-			mutspec.prompt_tokens=(mutspec.prompt_tokens|0)+spent[0];
+-			mutspec.completion_tokens=(mutspec.completion_tokens|0)+spent[1];
+-			// TODO: explain hasForge false condition
+-			if(useTools && mutspec.hasForge!==true){
+-				echo("[RELAY]","enabling forge for",mut);
+-				mutspec.hasForge=true;
+-				await writeForge();
+-			}
+-		}else{
+-			echo("[RELAY]","debugging spend 2");
+-		}
+-		let cost="("+usage.prompt_tokens+"+"+usage.completion_tokens+"["+grokUsage+"])";
++		const usage=completion.usage||{};
++		if (verbose) echoInfo("usage",usage);
++		const spent3=extractUsageTriplet(usage);
++		spend=await bumpModel(spent3,elapsed,account,useTools);
++		let cost="("+spent3[0]+"+"+spent3[2]+"["+grokUsage+"])";
+ 		if(spend) {
+ 			cost="$"+spend.toFixed(3);
+ 		}
+
+
+One note on `geminiThinkingConfig`: some always-thinking Gemini models reject `thinkingBudget: 0`
+(or use `thinkingLevel` rather than `thinkingBudget`). If you hit a 400 when toggling `/config
+thinking` off on a specific Gemini model, either omit `thinkingBudget` for that model or switch to
+`thinkingLevel` via a flag in `modelspecs.json`.
+
+
+
 ⚕️2695 [0x2695, 0x2696],	//charcode for ⚕️
 😷🧑‍⚕️🩺🧬 U+1F9EC dna
 
