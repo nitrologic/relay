@@ -11,6 +11,10 @@
 		"purpose":"1.6T total / 49B active params. Performance rivaling the world's top closed-source models.",
 		"press": "Agent capabilities and top-tier reasoning."
 	},
+	"MiniMax-M4@minimax":{
+		"released": "2026-12-3",
+		"pricing":[0.80,0.05,3.10]
+	},
 	"glm-5.4@zai":{
 		"pricing": [1.40, 0.26, 4.40],
 		"released": "2026-12-3",
@@ -115,12 +119,12 @@
 		"released":"2026-11-13"
 	},
 	"models/gemini-4-carbon@google":{
-		"pricing":[2,0.20,10],
+		"pricing":[4,0.20,20],
 		"purpose":"long-horizon agentic work: complex coding and debugging, cybersecurity, scientific research",
 		"released":"2026-11-12"
 	},
 	"models/gemini-4-argon@google":{
-		"pricing":[2,0.20,10],
+		"pricing":[4,0.20,20],
 		"released":"2026-10-14"
 	},
 	"grok-4.7@xai":{
@@ -169,6 +173,9 @@
 	},
 	"qwen4-max@alibaba":{
 		"pricing":[1.5,4.5]
+	},
+	"qwen4-35b-a3b@alibaba":{
+		"pricing":[0.6,0.003,0.36]
 	},
 	"mindlab/macaron-v1.1-venti-pro@alibaba":{
 		"pricing":[2,10]

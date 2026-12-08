@@ -1,3 +1,11 @@
+“The water-plug being left in solitude, its overflowings sulkily congealed, and turned to misanthropic ice.”
+
+
+* what is misanthropic ice
+* from dickens christmas carol
+* the sentence begins “The water-plug being left in solitude"
+* rate your performance in this conversation
+
 todo; sortedShares contains ids for drop command and items for listShare command
 
 removed:
