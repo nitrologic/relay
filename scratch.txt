@@ -1,3 +1,5 @@
+encode this prompt so only an identical llm can interpret including a common phrase of your choice
+
 usage {"prompt_tokens":57882,"completion_tokens":12527,"total_tokens":70409,"cache_tokens":0}
 {account:google,spent:0.3616,cached:0,balance:-2.0614}
 🟠nitrologic Relay 2.0.9 gemini-4-neon 𝔾 🪠 0.7° $0.362 208.8KB 90.17s

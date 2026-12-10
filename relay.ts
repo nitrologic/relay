@@ -4,10 +4,10 @@
 
 // ⛯⛲🪣🐸🪠🐋🜁🐉🏛️❁𝕏🌟💫🌏📆💰👀🤖🫦💻👄🔧🧊❃🎙️🔉📷🖼️🗣️📡👁🧮📠⣯⛅⚙️🗜️🧰 🌕🌙✿
 
-// Testing with Deno 2.9.8  V8 15.0.245.2-rusty, TypeScript 6.0.3
+// Testing with Deno 2.9.9  V8 15.8.62.23-rusty, TypeScript 6.0.3
 
 const brandFountain="nitrologic Relay";
-const relayVersion="2.0.9";
+const relayVersion="2.1.0";
 const fountainName=brandFountain+" "+relayVersion;
 
 // system prompt

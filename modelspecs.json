@@ -106,6 +106,12 @@
 		"endpoints":["v1/responses"],
 		"purpose":"High Cybersecurity Capability"
 	},
+	"models/gemini-nano-banana-3@google":{
+		"pricing":[1.5,7.5],
+		"purpose":"image generation and conversational editing model",
+		"press":"featuring native alpha transparency, layer decomposition, object segmentation, search-grounded generation, and configurable thinking across 1K, 2K, 4K, and 8K resolutions.",
+		"released":"2026-12-9"
+	},
 	"models/gemini-4-neon@google":{
 		"active": true,
 		"pricing":[3,0.15,15],
@@ -152,6 +158,10 @@
 	"glm4:9b-chat-q4_0@ollama":{
 		"pricing": [0,0],
 		"purpose": "locally hosted ollama model"
+	},
+	"muse-ember-1.1@meta":{
+		"pricing": [0.07,0.004,0.35],
+		"released": "2026-12-9"
 	},
 	"muse-ember-1.0@meta":{
 		"pricing": [0.10,0.004,0.50],
