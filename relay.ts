@@ -199,7 +199,8 @@ function ansiStyle(text:string, style:string="bold", colorIndex:number=-1) {
 }
 
 function quoteString(line:string):string{
-	line=line.substring(1).trim();
+//	line=line.substring(1).trim();
+	line=line.trim();
 	echo(line);
 	return "\t"+line;
 }

@@ -78,6 +78,11 @@
 		"purpose":"next generation of intelligence for agents, coding, and the hardest knowledge work",
 		"released":"2026-11-10"
 	},
+	"gpt-6.3-astra@openai":{
+		"pricing":[8.00,0.40,40.0],
+		"cold":true,
+		"released": "2026-12-11"
+	},
 	"gpt-6.2-astra@openai":{
 		"pricing":[20.00,2.00,75.0],
 		"cold":true,
