@@ -123,6 +123,12 @@
 		"purpose":"aimed at coding agents, analysis, and science workflow",
 		"released":"2026-11-20"
 	},
+	"models/gemini-4-helium@google":{
+		"active": true,
+		"pricing":[1.5,0.075,7.5],
+		"purpose":"for high-volume agents, coding, and knowledge work",
+		"released":"2026-12-19"
+	},
 	"models/gemini-4-hydrogen@google":{
 		"active": true,
 		"pricing":[1.5,0.075,7.5],
@@ -137,6 +143,10 @@
 	"models/gemini-4-argon@google":{
 		"pricing":[4,0.20,20],
 		"released":"2026-10-14"
+	},
+	"models/gemini-3.8-flash@google":{
+		"pricing":[0.75,0.075,3.75],
+		"released":"2026-08-14"
 	},
 	"grok-4.7@xai":{
 		"active": true,
